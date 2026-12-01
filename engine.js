@@ -55,7 +55,7 @@
       const t = A.MakeTime(new Date(k * GRID));
       const g = A.RotateVector(A.Rotation_EQJ_EQD(t), A.GeoVector(A.Body.Sun, t, true));
       v = { x: g.x * AU_KM, y: g.y * AU_KM, z: g.z * AU_KM };
-      if (sunCache.size > 100000) sunCache.clear();
+      if (sunCache.size > 50000) sunCache.clear();
       sunCache.set(k, v);
     }
     return v;
@@ -64,14 +64,16 @@
     const x = date.getTime() / GRID, k = Math.floor(x), f = x - k, a = sunNode(k), b = sunNode(k + 1);
     return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, z: a.z + (b.z - a.z) * f };
   }
-  function sunAltNode(obs, k) {      // degrees, geometric (no refraction)
-    const key = obs.lat + ',' + obs.lon + ',' + obs.heightM + ',' + k;
-    let v = sunAltCache.get(key);
+  function sunAltNode(obs, k) {      // degrees, geometric (no refraction); cached per observer, numeric keys
+    const key = obs.lat + ',' + obs.lon + ',' + obs.heightM;
+    let m = obs._sunAlt;
+    if (!m) { m = sunAltCache.get(key); if (!m) { if (sunAltCache.size > 20) sunAltCache.clear(); m = new Map(); sunAltCache.set(key, m); } obs._sunAlt = m; }
+    let v = m.get(k);
     if (v === undefined) {
       const d = new Date(k * GRID), eq = A.Equator(A.Body.Sun, d, obs.aobs, true, true);
       v = A.Horizon(d, obs.aobs, eq.ra, eq.dec, null).altitude;
-      if (sunAltCache.size > 100000) sunAltCache.clear();
-      sunAltCache.set(key, v);
+      if (m.size > 50000) m.clear();
+      m.set(k, v);
     }
     return v;
   }

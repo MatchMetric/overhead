@@ -14,7 +14,7 @@
    LAYOUT: header with location and a time machine; a row of views; each view a full-width band that stacks to title, picture, controls on phones. */
 :root{color-scheme:dark;--bg:#060a14;--bg2:#0b1222;--bg3:#111a2f;--line:#1d2945;--ink:#e9eefc;--mut:#97a3c4;--acc:#ff5d50;--acc2:#ffb1a9;--ok:#9fd3ff}
 :root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
-html.red{filter:url(#nv)}
+.veil{position:fixed;inset:0;pointer-events:none;z-index:100;display:none}html.red .veil{display:block}#veilGray{background:#808080;mix-blend-mode:color}#veilRed{background:#f00;mix-blend-mode:multiply}html.red{background:#000}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:120px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Jost,"Futura","Century Gothic",system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
@@ -41,7 +41,7 @@ h3{font-size:17px;margin:0 0 8px;font-weight:600}
 .timebar .live{border-color:var(--acc);color:var(--acc2);font-weight:600}
 .timebar .live.on{background:var(--acc);color:#14070a}
 #fresh{font-size:14px;color:var(--mut)}
-nav.views{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);padding:8px max(5vw,16px);display:flex;gap:6px;overflow-x:auto}
+nav.views{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:8px max(5vw,16px);display:flex;gap:6px;overflow-x:auto}
 nav.views a{flex:none;text-decoration:none;color:var(--mut);padding:9px 16px;border-radius:999px;min-height:44px;display:inline-flex;align-items:center;border:1px solid transparent}
 nav.views a[aria-current=page]{color:var(--bg);background:var(--ink);font-weight:600}
 nav.views a:hover{border-color:var(--line)}
@@ -73,6 +73,7 @@ ol.hang li{border-bottom:1px solid var(--line)}
 .pass .w .m{color:var(--acc2);font-weight:500;white-space:nowrap}
 .pass .d{color:var(--mut);font-size:14px}
 .pass.done{opacity:.45}
+.pass .about{grid-column:2;display:none;font-size:14px;color:var(--ink);max-width:60ch}.pass[aria-pressed=true] .about{display:block}
 .tag{font-size:13px;border:1px solid var(--line);border-radius:6px;padding:0 6px;color:var(--mut);font-weight:500}
 .ctl{display:flex;gap:10px 18px;flex-wrap:wrap;align-items:center;margin:0 0 14px;color:var(--mut);font-size:15px}
 .ctl label{display:inline-flex;gap:8px;align-items:center;min-height:44px}
@@ -136,10 +137,9 @@ textarea{width:100%;min-height:130px;font-family:ui-monospace,Menlo,monospace;fo
 @media(max-width:600px){.timebar [data-step="-600"],.timebar [data-step="600"]{display:none}.timebar{gap:5px}.timebar input{order:9;flex:1 1 100%}.timebar button{min-width:40px;padding:6px 8px}#fresh{width:100%}.tbig{font-size:28px}.pass .h{font-size:24px}.tlm{grid-template-columns:minmax(0,1fr)}
  table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}.dlg .row{grid-template-columns:minmax(0,1fr)}}
 </style>
-<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){const t=c.closest('table');const h=t&&t.tHead&&t.tHead.rows[t.tHead.rows.length-1];let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=(h&&h.cells[i]&&(h.cells[i].dataset.l||h.cells[i].textContent))||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="nv" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0.45 0.75 0.2 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"/></filter></svg>
+<div class="veil" id="veilGray" aria-hidden="true"></div><div class="veil" id="veilRed" aria-hidden="true"></div>
 <header class="top band">
   <div class="brand"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11.5" fill="none" stroke="#97a3c4"/><path d="M3 17 Q13 3 23 11" fill="none" stroke="#ff5d50" stroke-width="2"/><circle cx="23" cy="11" r="2.2" fill="#ff5d50"/></svg>Overhead</div>
   <button class="chip" id="locBtn" aria-haspopup="dialog">Blackheath</button>
@@ -186,7 +186,7 @@ textarea{width:100%;min-height:130px;font-family:ui-monospace,Menlo,monospace;fo
   <div class="split">
     <div><p class="note" id="passCount"></p><div class="scroll"><table class="stack" id="passTable"></table></div></div>
     <div class="panel sticky" id="detail">
-      <h2 id="dTitle">Choose a pass</h2><p class="mut small" id="dSub"></p>
+      <h2 id="dTitle">Choose a pass</h2><p class="mut small" id="dSub"></p><p class="small" id="dAbout"></p>
       <div class="fig sq" id="dDomeFig" style="max-width:420px"><canvas id="dDome" role="img" aria-label="The pass drawn on the sky"></canvas></div>
       <div class="trow" style="margin-top:8px"><span class="tbig" id="dT">--:--:--</span><span class="mut" id="dState"></span><span class="btns"><button class="btn" id="dPlay">Play</button></span></div>
       <input type="range" id="dScrub" min="0" max="1000" value="500" aria-label="Time through the pass">
@@ -308,6 +308,87 @@ const num = (x, n = 1) => (x < 0 ? '−' : '') + Math.abs(x).toFixed(n);
 const deg = x => Math.round(x) + '°';
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const satLabel = s => (FEAT.find(f => f.id === s.id) || {}).label || s.name.replace(/\s+/g, ' ');
+// what each satellite is: [name pattern, short kind, one-line note]
+const SAT_NOTES = [
+  [/^ISS\b/, 'Space station', 'The International Space Station: a crewed laboratory run by the US, Russia, Europe, Japan and Canada.'],
+  [/^CSS\b|TIANHE/, 'Space station', "China's Tiangong space station (core module Tianhe), crewed."],
+  [/^HST$/, 'Space telescope', 'The Hubble Space Telescope (NASA and ESA).'],
+  [/^KUIPER|^AMAZON/, 'Amazon internet satellite', "Amazon Leo (formerly Project Kuiper): Amazon's broadband internet network, a rival to Starlink. Newly launched ones often travel in a line, one after another."],
+  [/^STARLINK/, 'SpaceX internet satellite', "SpaceX Starlink broadband internet satellite. Newly launched ones travel in a line ('train') for a few weeks."],
+  [/^ONEWEB/, 'OneWeb internet satellite', 'Eutelsat OneWeb broadband internet satellite.'],
+  [/^BLUEWALKER/, 'Phone-signal test satellite', 'AST SpaceMobile BlueWalker 3: a test satellite with a very large flat antenna for connecting directly to ordinary mobile phones. One of the brightest satellites.'],
+  [/^SPACEMOBILE|^BLUEBIRD/, 'Phone-signal satellite', 'AST SpaceMobile BlueBird: a very large flat antenna designed to connect directly to ordinary mobile phones. One of the brightest satellites.'],
+  [/^QIANFAN/, 'Chinese internet satellite', "Qianfan ('Thousand Sails'): a Chinese broadband internet network."],
+  [/^GUOWANG/, 'Chinese internet satellite', "Guowang: China's national broadband internet network."],
+  [/^SHENZHOU|^SZ-/, 'Chinese crew spacecraft', "China's Shenzhou crew spacecraft, or a module left in orbit by one."],
+  [/^TIANZHOU/, 'Chinese cargo ship', "Tianzhou cargo spacecraft supplying China's space station."],
+  [/^PROGRESS/, 'Russian cargo ship', 'Progress cargo spacecraft supplying the International Space Station.'],
+  [/^SOYUZ/, 'Russian crew spacecraft', 'Soyuz crew spacecraft.'],
+  [/DRAGON/, 'SpaceX spacecraft', 'SpaceX Dragon spacecraft.'],
+  [/^YAOGAN/, 'Chinese military satellite', "Yaogan: officially a Chinese 'remote sensing' satellite, widely regarded as military reconnaissance."],
+  [/^COSMOS|^KOSMOS/, 'Russian government satellite', 'Cosmos: the name Russia (and the Soviet Union before it) gives most military and government satellites.'],
+  [/^USA \d/, 'US military satellite', 'USA series: a US military or intelligence satellite; details are usually secret.'],
+  [/^INTERCOSMOS/, 'Science satellite', 'Intercosmos: a Soviet-era international science satellite.'],
+  [/^OKEAN/, 'Ocean-watching satellite', 'Okean: an ocean-observation satellite from the Soviet (later Ukrainian-Russian) Okean series.'],
+  [/^RESURS/, 'Earth-imaging satellite', 'Resurs: a Russian Earth-imaging satellite.'],
+  [/^KORONAS/, 'Sun-watching satellite', 'Koronas-Foton: a Russian satellite that studied the Sun.'],
+  [/^ERS-/, 'Retired Earth-watching satellite', "ERS: one of the European Space Agency's first Earth-observation satellites, now retired."],
+  [/^ENVISAT/, 'Dead Earth-watching satellite', "Envisat: ESA's large environmental satellite. Contact was lost in 2012 and it is now one of the biggest pieces of space junk."],
+  [/^SEASAT/, 'Dead ocean satellite', "Seasat: NASA's 1978 ocean-radar satellite, which failed after about 100 days."],
+  [/^OAO/, 'Retired space telescope', "Orbiting Astronomical Observatory: one of NASA's first space telescopes, from the late 1960s and early 1970s."],
+  [/^ISIS/, 'Retired science satellite', 'ISIS: a Canadian satellite that studied the ionosphere (the upper atmosphere).'],
+  [/^SERT/, 'Retired test satellite', 'SERT: a NASA experiment that tested an electric (ion) engine in orbit.'],
+  [/^AJISAI/, 'Mirror-covered satellite', 'Ajisai: a Japanese surveying satellite covered in mirrors; it can flash as it spins.'],
+  [/^ORBVIEW|SEASTAR/, 'Retired ocean satellite', 'OrbView-2 (SeaStar): carried the SeaWiFS instrument that mapped the colour of the oceans.'],
+  [/^HELIOS/, 'French military satellite', 'Helios: a French military reconnaissance satellite.'],
+  [/^TERRA$|^AQUA$/, 'NASA Earth-watching satellite', "Part of NASA's Earth Observing System, studying land, oceans and climate."],
+  [/^MIDORI|ADEOS/, 'Dead Earth-watching satellite', 'Midori II (ADEOS-II): a Japanese environmental satellite that failed in 2003.'],
+  [/^ALOS/, 'Japanese Earth-imaging satellite', 'ALOS (Daichi): a Japanese land-observation satellite.'],
+  [/^COSMO-SKYMED/, 'Radar imaging satellite', 'COSMO-SkyMed: an Italian radar Earth-observation satellite.'],
+  [/^SAOCOM/, 'Radar imaging satellite', 'SAOCOM: an Argentine radar Earth-observation satellite.'],
+  [/^SHIJIAN|^SJ-/, 'Chinese test satellite', 'Shijian: a Chinese science and technology test satellite.'],
+  [/HITOMI|ASTRO-H/, 'Broken X-ray telescope', 'Hitomi (ASTRO-H): a Japanese X-ray observatory that broke apart weeks after its 2016 launch.'],
+  [/^HXMT|HUIYAN/, 'Chinese X-ray telescope', 'Insight (HXMT): a Chinese X-ray space telescope.'],
+  [/^XRISM/, 'X-ray telescope', 'XRISM: a Japanese-led X-ray astronomy observatory.'],
+  [/^ACS3/, 'Solar-sail test', "NASA's Advanced Composite Solar Sail: a small satellite with a large reflective sail, so it can look surprisingly bright."],
+  [/^BIOMASS/, 'Forest-mapping satellite', "Biomass: an ESA radar satellite that measures the world's forests."],
+  [/^STRIX/, 'Radar imaging satellite', "StriX: a small radar-imaging satellite from the Japanese company Synspective."],
+  [/^NOAA/, 'Weather satellite', 'NOAA: a US weather satellite.'],
+  [/^METEOR/, 'Weather satellite', 'Meteor: a Russian weather satellite.'],
+  [/^METOP/, 'Weather satellite', 'MetOp: a European weather satellite.'],
+  [/^FENGYUN|^FY-/, 'Weather satellite', 'Fengyun: a Chinese weather satellite.'],
+  [/^IRIDIUM/, 'Phone satellite', 'Iridium: satellite phone and data network.'],
+  [/^GLOBALSTAR/, 'Phone satellite', 'Globalstar: satellite phone network.'],
+  [/^SL-3 /, 'Spent rocket stage', 'Upper stage of a Soviet Vostok-family rocket.'],
+  [/^SL-4 /, 'Spent rocket stage', 'Stage of a Russian Soyuz rocket.'],
+  [/^SL-6 /, 'Spent rocket stage', 'Stage of a Soviet Molniya rocket.'],
+  [/^SL-8 /, 'Spent rocket stage', 'Second stage of a Soviet/Russian Kosmos-3M rocket.'],
+  [/^SL-12 /, 'Spent rocket stage', 'Stage of a Soviet/Russian Proton rocket.'],
+  [/^SL-14 /, 'Spent rocket stage', 'Third stage of a Soviet/Russian Tsyklon-3 rocket.'],
+  [/^SL-16 /, 'Spent rocket stage', 'Second stage of a Zenit rocket: about 11 m long, one of the brightest rocket bodies in orbit.'],
+  [/^CZ-/, 'Spent rocket stage', 'Stage of a Chinese Long March (Chang Zheng) rocket.'],
+  [/^H-2A/, 'Spent rocket stage', 'Second stage of a Japanese H-IIA rocket.'],
+  [/ARIANE/, 'Spent rocket stage', 'Upper stage of a European Ariane rocket.'],
+  [/^ATLAS CENTAUR/, 'Spent rocket stage', 'Centaur upper stage of a US Atlas-Centaur rocket.'],
+  [/^THOR AGENA/, 'Spent rocket stage', 'Agena upper stage of a US Thor-Agena rocket.'],
+  [/^DELTA/, 'Spent rocket stage', 'Second stage of a US Delta rocket.'],
+  [/^TITAN/, 'Spent rocket stage', 'Stage of a US Titan IV rocket.'],
+  [/^GSLV/, 'Spent rocket stage', 'Stage of an Indian GSLV-family rocket.'],
+  [/^PSLV/, 'Spent rocket stage', 'Stage of an Indian PSLV rocket.'],
+  [/^ELECTRON/, 'Spent rocket stage', 'Stage of a Rocket Lab Electron rocket.'],
+  [/^FALCON/, 'Spent rocket stage', 'Second stage of a SpaceX Falcon 9 rocket.'],
+];
+function satInfo(s) {
+  if (s._info) return s._info;
+  const n = (s.name || '').toUpperCase().trim(), hit = SAT_NOTES.find(r => r[0].test(n));
+  let kind = hit ? hit[1] : 'Satellite', note = hit ? hit[2] : '';
+  if (/\bDEB\b/.test(n)) { kind = 'Space debris'; note = 'A fragment of space debris.'; }
+  else if (/R\/B/.test(n) && kind !== 'Spent rocket stage') { kind = 'Spent rocket stage'; note = 'The used upper stage of the rocket that launched a satellite.'; }
+  if (/\bOBJECT [A-Z]+\b/.test(n)) note += (note ? ' ' : '') + 'Recently launched and not yet formally identified.';
+  const yy = parseInt((s.l1 || '').slice(9, 11), 10), year = isNaN(yy) ? null : (yy < 57 ? 2000 + yy : 1900 + yy);
+  if (kind === 'Russian government satellite' && year && year < 1992) kind = 'Soviet government satellite';
+  return (s._info = { kind, note, year });
+}
 const stdMag = s => st.data && st.data.stdMag[s.id] != null ? st.data.stdMag[s.id] : null;
 const raStr = ra => { const h = ra / 15, H2 = Math.floor(h), m = (h - H2) * 60; return `${H2}h ${m.toFixed(1).padStart(4, '0')}m`; };
 const decStr = d => (d < 0 ? '−' : '+') + Math.abs(d).toFixed(1) + '°';
@@ -350,9 +431,7 @@ function moonShape(g, x, y, r, k, ang) {
 }
 function drawSky(cv, fig, o) {
   if (!st.obs || !st.data) return;
-  const W = fig.clientWidth, Hh = fig.clientHeight, dpr = window.devicePixelRatio || 1; if (!W) return;
-  cv.width = Math.round(W * dpr); cv.height = Math.round(Hh * dpr);
-  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, Hh);
+  const fc2 = fitCanvas(cv, fig); if (!fc2) return; const { g, W, H: Hh } = fc2;
   const narrow = W < 520, R = Math.min(W, Hh) / 2 - (narrow ? 20 : 28), cx = W / 2, cy = Hh / 2, t = o.t, ob = st.obs, sky = st.data, hits = o.hits;
   const P = (alt, az) => { const r = (90 - alt) / 90 * R; return [cx - r * Math.sin(az * D), cy - r * Math.cos(az * D)]; };
   const M = E.horizonMatrix(ob, t).rot;
@@ -460,7 +539,32 @@ function syncSlider() { const [a, b] = st.win; slider.value = Math.round(Math.ma
 function setTime(t, live) {
   st.t = new Date(t); st.live = !!live;
   if (!st.night || ((st.t < st.win[0] || st.t > st.win[1]) && tonightOf(st.t).noon.getTime() !== st.night.noon.getTime())) onNight(tonightOf(st.t));
-  timeUI(); renderTimeViews();
+  timeUI(); later(renderTimeViews);
+}
+// run each queued job once, on the next screen frame (slider drags and resizes can fire faster than the screen redraws)
+const queued = new Set(); let frameReq = 0;
+function later(fn) { queued.add(fn); if (!frameReq) frameReq = requestAnimationFrame(() => { frameReq = 0; const fns = [...queued]; queued.clear(); for (const f of fns) f(); }); }
+// size a canvas for its box; the drawing surface is only re-allocated when the size actually changes
+function fitCanvas(cv, fig) {
+  const W = fig.clientWidth, H = fig.clientHeight; if (!W || !H) return null;
+  const dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.round(W * dpr), h = Math.round(H * dpr);
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  const g = cv._g || (cv._g = cv.getContext('2d'));
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.globalAlpha = 1; g.setLineDash([]); g.clearRect(0, 0, W, H);
+  return { g, W, H };
+}
+// pictures only (no table recalculation): used when the window is resized
+function redrawPictures() {
+  if (st.view === 'tonight') drawSky($('dome'), $('domeFig'), { t: st.t, track: st.sel, sats: true, names: true });
+  if (st.view === 'sky') drawBigSky();
+  if (st.view === 'planets') drawAltChart();
+  if (st.view === 'deep-space') renderDeep();
+  if (st.view === 'passes') drawDetail();
+}
+function stackLabels(t) {   // phone layout: each cell shows its column name
+  const h = t.tHead && t.tHead.rows[t.tHead.rows.length - 1]; if (!h || !t.tBodies[0]) return;
+  const L = [...h.cells].map(c => c.dataset.l || c.textContent);
+  for (const tr of t.tBodies[0].rows) { let i = 0; for (const c of tr.cells) { c.dataset.l = L[i] || ''; i += c.colSpan; } }
 }
 function timeUI() {
   const p = parts(st.t), pad = n => String(n).padStart(2, '0');
@@ -479,7 +583,8 @@ document.querySelectorAll('[data-step]').forEach(b => b.addEventListener('click'
 $('liveBtn').addEventListener('click', () => { stopPlay(); setTime(new Date(), true); });
 $('dt').addEventListener('change', e => { const m = /(\d+)-(\d+)-(\d+)T(\d+):(\d+)/.exec(e.target.value); if (m) { stopPlay(); setTime(localToUtc(+m[1], +m[2], +m[3], +m[4], +m[5]), false); } });
 slider.addEventListener('input', () => { const [a, b] = st.win; stopPlay(); setTime(new Date(a.getTime() + (b - a) * slider.value / 1000), false); });
-setInterval(() => { if (st.live && !st.playing && !st.P.playing) setTime(new Date(), true); freshness(); }, 30e3);
+setInterval(() => { if (document.hidden) return; if (st.live && !st.playing && !st.P.playing) setTime(new Date(), true); freshness(); }, 30e3);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && st.live && st.night) setTime(new Date(), true); });
 function onNight(n) {
   st.night = n; st.win = windowFor(n);
   st.sel = null; $('playBtn').hidden = true;
@@ -540,9 +645,9 @@ function renderTonight() {
   const top = list.length > 9 ? feat.concat(list.filter(p => !FEAT_IDS.has(p.sat.id)).sort((a, b) => a.vis.mag - b.vis.mag).slice(0, Math.max(0, 9 - feat.length))).sort((a, b) => a.vis.start.t - b.vis.start.t) : list;
   st.top = top;
   $('tonightList').innerHTML = top.map(p => { p.key = keyOf(p); const v = p.vis, dur = (v.end.t - v.start.t) / 60e3;
-    return `<li><button class="pass${v.end.t < now ? ' done' : ''}" data-pk="${p.key}" aria-pressed="false"><span class="h">${hm(v.start.t)}</span>
-      <span class="w">${esc(satLabel(p.sat))}${v.mag != null ? `<span class="m">mag ${num(v.mag)}</span>` : ''}${FEAT_IDS.has(p.sat.id) ? '' : '<span class="tag">bright satellite</span>'}</span>
-      <span class="d">${deg(v.start.el)} ${dir(v.start.az)} → highest ${deg(v.max.el)} ${dir(v.max.az)} → ${deg(v.end.el)} ${dir(v.end.az)} · ${dur < 1 ? '<1' : Math.round(dur)} min</span></button></li>`; }).join('');
+    return `<li><button class="pass${v.end.t < now ? ' done' : ''}" data-pk="${p.key}" aria-pressed="${!!(st.sel && st.sel.p && st.sel.p.key === p.key)}"><span class="h">${hm(v.start.t)}</span>
+      <span class="w">${esc(satLabel(p.sat))}${v.mag != null ? `<span class="m">mag ${num(v.mag)}</span>` : ''}${FEAT_IDS.has(p.sat.id) ? '' : `<span class="tag" title="${esc(satInfo(p.sat).note)}">${esc(satInfo(p.sat).kind)}</span>`}</span>
+      <span class="d">${deg(v.start.el)} ${dir(v.start.az)} → highest ${deg(v.max.el)} ${dir(v.max.az)} → ${deg(v.end.el)} ${dir(v.end.az)} · ${dur < 1 ? '<1' : Math.round(dur)} min</span>${(() => { const si = satInfo(p.sat), t = (si.note || '') + (si.year ? ' Launched ' + si.year + '.' : ''); return t.trim() && !FEAT_IDS.has(p.sat.id) ? `<span class="about">${esc(t.trim())}</span>` : ''; })()}</button></li>`; }).join('');
   const m = new Map(top.map(p => [p.key, p]));
   $('tonightList').querySelectorAll('.pass').forEach(b => b.addEventListener('click', () => selectTonight(m.get(b.dataset.pk), true)));
   const all = st.bright.filter(p => p.vis).length;
@@ -625,20 +730,21 @@ function renderPassList(final) {
   $('passCount').textContent = (P.done ? `${list.length} pass${list.length === 1 ? '' : 'es'}` : 'Calculating…') + ` · times in ${tzName(st.t)}` + (P.show === 'visible' ? ' · visible part of each pass' : '');
   const head = `<thead><tr><th class="l">Pass</th><th data-l="Brightness">Mag</th><th class="l">Starts</th><th class="l">Highest</th><th class="l">Ends</th>${P.show === 'all' ? '<th class="l">Pass</th>' : ''}</tr></thead>`;
   const rows = list.slice(0, 400).map(p => { p.key = keyOf(p); const v = p.vis;
-    return `<tr class="click${v ? '' : ' nv'}${P.sel && P.sel.key === p.key ? ' sel' : ''}" data-pk="${p.key}"><td><b>${esc(satLabel(p.sat))}</b><br><span class="mut small">${day(v ? v.start.t : p.rise.t)}</span></td><td>${v && v.mag != null ? '<span class="m">' + num(v.mag) + '</span>' : '—'}</td>${cell(v ? v.start : p.rise)}${cell(v ? v.max : p.culm)}${cell(v ? v.end : p.set)}${P.show === 'all' ? `<td class="l">${v ? 'Visible' : p.culm.sunAlt > -6 ? 'Daylight' : "Earth's shadow"}</td>` : ''}</tr>`; }).join('');
+    return `<tr class="click${v ? '' : ' nv'}${P.sel && P.sel.key === p.key ? ' sel' : ''}" data-pk="${p.key}"><td title="${esc(satInfo(p.sat).note)}"><b>${esc(satLabel(p.sat))}</b><br><span class="mut small">${day(v ? v.start.t : p.rise.t)} · ${esc(satInfo(p.sat).kind)}</span></td><td>${v && v.mag != null ? '<span class="m">' + num(v.mag) + '</span>' : '—'}</td>${cell(v ? v.start : p.rise)}${cell(v ? v.max : p.culm)}${cell(v ? v.end : p.set)}${P.show === 'all' ? `<td class="l">${v ? 'Visible' : p.culm.sunAlt > -6 ? 'Daylight' : "Earth's shadow"}</td>` : ''}</tr>`; }).join('');
   const empty = final ? `<tr><td colspan="6" class="l">No passes match. Try "All passes", a lower peak, or a longer period.</td></tr>` : '';
-  $('passTable').innerHTML = head + '<tbody>' + (rows || empty) + '</tbody>';
+  $('passTable').innerHTML = head + '<tbody>' + (rows || empty) + '</tbody>'; stackLabels($('passTable'));
   const m = new Map(list.map(p => [p.key, p]));
   $('passTable').querySelectorAll('tbody tr[data-pk]').forEach(tr => tr.addEventListener('click', () => { selectDetail(m.get(tr.dataset.pk)); if (window.matchMedia('(max-width:900px)').matches) $('detail').scrollIntoView({ behavior: 'smooth' }); }));
   if (final && (!P.sel || !m.has(P.sel.key)) && list.length) { const first = list.find(p => p.vis && (p.vis.end.t > Date.now() || !st.live)) || list[0]; selectDetail(first); }
   if (final && !list.length) clearDetail();
 }
-function clearDetail() { st.P.sel = null; $('dTitle').textContent = 'Choose a pass'; $('dSub').textContent = ''; $('tlm').innerHTML = ''; drawDetail(); }
+function clearDetail() { st.P.sel = null; $('dTitle').textContent = 'Choose a pass'; $('dSub').textContent = ''; $('dAbout').textContent = ''; $('tlm').innerHTML = ''; drawDetail(); }
 function selectDetail(p) {
   const P = st.P; stopDPlay(); P.sel = p; P.track = trackFor(p); P.tau = visTime(p);
   document.querySelectorAll('#passTable tbody tr').forEach(tr => tr.classList.toggle('sel', tr.dataset.pk === p.key));
   const v = p.vis, s = p.sat, f = FEAT.find(x => x.id === s.id);
   $('dTitle').textContent = `${satLabel(s)} · ${day(v ? v.start.t : p.rise.t)}`;
+  { const si = satInfo(s); $('dAbout').textContent = `${si.note || si.kind + '.'}${si.year ? ' Launched ' + si.year + '.' : ''}`; }
   $('dSub').textContent = v ? `Visible ${hms(v.start.t)} → ${hms(v.end.t)} · highest ${deg(v.max.el)} ${dir(v.max.az)}${v.mag != null ? ' · mag ' + num(v.mag) : ''}${f ? '' : ' · NORAD ' + s.id}`
     : `Not visible (${p.culm.sunAlt > -6 ? 'daylight' : "in Earth's shadow"}) · above 10° ${hms(p.rise.t)} → ${hms(p.set.t)} · highest ${deg(p.culm.el)}`;
   const a = v ? v.start.t : p.rise.t, b = v ? v.end.t : p.set.t, fmt = d => d.toISOString().replace(/[-:]/g, '').replace(/\.\d+Z/, 'Z');
@@ -665,7 +771,7 @@ function drawDetail() {
     ['Over', `${num(Math.abs(geo.lat), 1)}°${geo.lat < 0 ? 'S' : 'N'}, ${num(Math.abs(geo.lon), 1)}°${geo.lon < 0 ? 'W' : 'E'}`], ['Elements', `${((Date.now() - p.sat.epoch) / H / 24).toFixed(1)} days old`]];
   $('tlm').innerHTML = rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
 }
-$('dScrub').addEventListener('input', e => { const p = st.P.sel; if (!p) return; stopDPlay(); st.P.tau = new Date(p.rise.t.getTime() + (p.set.t - p.rise.t) * e.target.value / 1000); drawDetail(); });
+$('dScrub').addEventListener('input', e => { const p = st.P.sel; if (!p) return; stopDPlay(); st.P.tau = new Date(p.rise.t.getTime() + (p.set.t - p.rise.t) * e.target.value / 1000); later(drawDetail); });
 function stopDPlay() { if (st.P.playing) cancelAnimationFrame(st.P.playing); st.P.playing = 0; $('dPlay').textContent = 'Play'; }
 $('dPlay').addEventListener('click', () => {
   const P = st.P, p = P.sel; if (!p) return; if (P.playing) return stopDPlay();
@@ -680,9 +786,7 @@ $('onSkyBtn').addEventListener('click', () => { const p = st.P.sel; if (!p) retu
 // world map with ground track, visibility circle and day/night shading
 let nightCv = null;
 function drawMap() {
-  const fig = $('mapFig'), cv = $('map'), W = fig.clientWidth, Hh = fig.clientHeight, dpr = window.devicePixelRatio || 1; if (!W) return;
-  cv.width = Math.round(W * dpr); cv.height = Math.round(Hh * dpr);
-  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const fc2 = fitCanvas($('map'), $('mapFig')); if (!fc2) return; const { g, W, H: Hh } = fc2;
   const X = lon => (lon + 180) / 360 * W, Y = lat => (90 - lat) / 180 * Hh;
   g.fillStyle = '#0a1a33'; g.fillRect(0, 0, W, Hh);
   if (st.world) { g.fillStyle = '#22314f'; g.beginPath(); for (const r of st.world.land) { g.moveTo(X(r[0]), Y(r[1])); for (let i = 2; i < r.length; i += 2) g.lineTo(X(r[i]), Y(r[i + 1])); g.closePath(); } g.fill('evenodd'); }
@@ -690,12 +794,13 @@ function drawMap() {
   for (let lon = -150; lon < 180; lon += 30) { g.moveTo(X(lon), 0); g.lineTo(X(lon), Hh); } for (let lat = -60; lat <= 60; lat += 30) { g.moveTo(0, Y(lat)); g.lineTo(W, Y(lat)); } g.stroke();
   const t = st.P.tau || st.t, ss = E.subsolar(t);
   if (!nightCv) { nightCv = document.createElement('canvas'); nightCv.width = 180; nightCv.height = 90; }
+  const nk = Math.round(t / 60000); if (nightCv._k !== nk) { nightCv._k = nk;
   const nx = nightCv.getContext('2d'), img = nx.createImageData(180, 90), sd = ss.lat * D;
   for (let j = 0; j < 90; j++) { const la = (89 - 2 * j) * D; for (let i = 0; i < 180; i++) { const lo = (-179 + 2 * i) * D;
     const alt = Math.asin(Math.sin(la) * Math.sin(sd) + Math.cos(la) * Math.cos(sd) * Math.cos(lo - ss.lon * D)) / D;
     const a = alt > 0 ? 0 : alt > -6 ? 0.28 : alt > -12 ? 0.45 : alt > -18 ? 0.58 : 0.68, k = (j * 180 + i) * 4;
     img.data[k] = 2; img.data[k + 1] = 4; img.data[k + 2] = 12; img.data[k + 3] = a * 255; } }
-  nx.putImageData(img, 0, 0); g.imageSmoothingEnabled = true; g.drawImage(nightCv, 0, 0, W, Hh);
+  nx.putImageData(img, 0, 0); } g.imageSmoothingEnabled = true; g.drawImage(nightCv, 0, 0, W, Hh);
   const sx = X(ss.lon), sy = Y(ss.lat); g.fillStyle = '#ffe9a8'; g.beginPath(); g.arc(sx, sy, 5, 0, 2 * Math.PI); g.fill();
   const ox = X(st.loc.lon), oy = Y(st.loc.lat); g.strokeStyle = '#9fd3ff'; g.lineWidth = 2; g.beginPath(); g.arc(ox, oy, 5, 0, 2 * Math.PI); g.stroke();
   const p = st.P.sel; if (!p) return;
@@ -740,7 +845,7 @@ function inspect(h, keep) {
     html = `<div class="k">${n}</div><p class="mut">${ex}</p><dl class="tlm"><div><dt>Altitude</dt><dd>${num(b.alt)}°</dd></div><div><dt>Direction</dt><dd>${dir(b.az)} (${Math.round(b.az)}°)</dd></div><div><dt>Next rise</dt><dd>${rs.rise ? hm(rs.rise) + ' ' + day(rs.rise) : '—'}</dd></div><div><dt>Next set</dt><dd>${rs.set ? hm(rs.set) + ' ' + day(rs.set) : '—'}</dd></div></dl>`;
     h.alt = b.alt; h.az = b.az; }
   else if (h.kind === 'sat') { const s = h.sat, x = E.state(s, o, t); if (!x) return; const m = E.magnitude(stdMag(s), s, o, t, x), gp = E.geodetic(s, t);
-    html = `<div class="k">${esc(satLabel(s))}</div><p class="mut">Satellite · NORAD ${s.id}${m != null ? ' · magnitude ' + num(m) : ''}</p><dl class="tlm"><div><dt>Altitude</dt><dd>${num(x.el)}°</dd></div><div><dt>Direction</dt><dd>${dir(x.az)} (${Math.round(x.az)}°)</dd></div><div><dt>Distance</dt><dd>${Math.round(x.range).toLocaleString('en-AU')} km</dd></div><div><dt>Height</dt><dd>${Math.round(gp.height)} km</dd></div></dl>`;
+    html = `<div class="k">${esc(satLabel(s))}</div><p class="mut">${esc(satInfo(s).kind)}${m != null ? ' · magnitude ' + num(m) : ''}</p><p class="small">${esc(satInfo(s).note)}${satInfo(s).year ? ' Launched ' + satInfo(s).year + '.' : ''} Catalogue number ${s.id}.</p><dl class="tlm"><div><dt>Altitude</dt><dd>${num(x.el)}°</dd></div><div><dt>Direction</dt><dd>${dir(x.az)} (${Math.round(x.az)}°)</dd></div><div><dt>Distance</dt><dd>${Math.round(x.range).toLocaleString('en-AU')} km</dd></div><div><dt>Height</dt><dd>${Math.round(gp.height)} km</dd></div></dl>`;
     $('insp').innerHTML = html; return; }
   if (h.kind === 'star' || h.kind === 'dso') { const ra = h.kind === 'star' ? st.data.stars[h.i][0] : st.data.dsos[h.i][0], de = h.kind === 'star' ? st.data.stars[h.i][1] : st.data.dsos[h.i][1];
     const m = E.horizonMatrix(o, t), aa = E.starAltAz(m, ra, de);
@@ -753,9 +858,9 @@ function nearestHit(e) {
   for (const h of st.hits) { const d = Math.hypot(h.x - x, h.y - y); if (d <= h.r && d < bd) { bd = d; best = h; } }
   return best;
 }
-$('skyCv').addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; const h = nearestHit(e); if (h) inspect(h); });
+$('skyCv').addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; const h = nearestHit(e); if (h && h !== st.inspected) { st.inspected = h; later(() => inspect(st.inspected)); } });
 $('skyCv').addEventListener('click', e => { const h = nearestHit(e); if (h) inspect(h); });
-document.querySelectorAll('[data-o]').forEach(c => c.addEventListener('change', () => { st.skyOpt[c.dataset.o] = c.checked; drawBigSky(); }));
+document.querySelectorAll('[data-o]').forEach(c => c.addEventListener('change', () => { st.skyOpt[c.dataset.o] = c.checked; later(drawBigSky); }));
 
 // ---------- Planets & Moon ----------
 function phaseName(a) { return a < 6 || a > 354 ? 'New Moon' : a < 84 ? 'Waxing crescent' : a < 96 ? 'First quarter' : a < 174 ? 'Waxing gibbous' : a < 186 ? 'Full Moon' : a < 264 ? 'Waning gibbous' : a < 276 ? 'Last quarter' : 'Waning crescent'; }
@@ -764,20 +869,26 @@ function upWindow(name, a, b) {
   for (let ms = a.getTime(); ms <= b.getTime(); ms += 300e3) { const t = new Date(ms), x = E.altAz(name, st.obs, t); if (x.alt >= 10) { if (!s) s = t; e = t; if (!best || x.alt > best.alt) best = Object.assign({ t }, x); } }
   return s ? { s, e, best } : null;
 }
+const plCache = new Map();
+function nightFacts(b) {
+  const n = st.night, k = b + '|' + n.noon.getTime() + '|' + st.loc.lat + '|' + st.loc.lon;
+  if (!plCache.has(k)) { if (plCache.size > 200) plCache.clear(); plCache.set(k, { rs: E.riseSet(b, st.obs, n.noon), w: dark(n) ? upWindow(b, n.civilDusk, n.civilDawn) : null }); }
+  return plCache.get(k);
+}
 function renderPlanetTable() {
   if (!st.night) return;
   const n = st.night, o = st.obs, t = st.t, dk = dark(n);
   $('plTitle').textContent = `Planets and Moon, ${dateLong(n.civilDusk || n.noon)}`;
   const head = `<thead><tr><th class="l">Body</th><th data-l="Brightness">Mag</th><th data-l="Lit">Lit</th><th class="l">Constellation</th><th data-l="At ${esc(hm(t))}">At ${hm(t)}</th><th data-l="RA / Dec">RA / Dec</th><th>Distance</th><th>Rises</th><th>Highest</th><th>Sets</th><th class="l">Up in darkness</th></tr></thead>`;
   const rows = ['Moon', ...E.BODIES].map(b => {
-    const aa = E.altAz(b, o, t), ill = A.Illumination(A.Body[b], t), rs = E.riseSet(b, o, n.noon), j = A.Equator(A.Body[b], t, o.aobs, false, true), con = A.Constellation(j.ra, j.dec).name;
-    const el = b === 'Moon' ? null : A.Elongation(A.Body[b], t).elongation, w = dk ? upWindow(b, n.civilDusk, n.civilDawn) : null;
+    const nf = nightFacts(b), aa = E.altAz(b, o, t), ill = A.Illumination(A.Body[b], t), rs = nf.rs, j = A.Equator(A.Body[b], t, o.aobs, false, true), con = A.Constellation(j.ra, j.dec).name;
+    const el = b === 'Moon' ? null : A.Elongation(A.Body[b], t).elongation, w = nf.w;
     const up = el != null && el < 12 ? 'Too close to the Sun' : w ? `${hm(w.s)}–${hm(w.e)}, highest ${deg(w.best.alt)} ${dir(w.best.az)}` : 'Not tonight';
     const dist = b === 'Moon' ? `${Math.round(A.GeoVector(A.Body.Moon, t, false).Length() * 149597870.7).toLocaleString('en-AU')} km` : `${aa.dist.toFixed(2)} AU`;
     const sw = SCOL[b] ? `<span class="sw" style="background:${SCOL[b]}"></span>` : `<span class="sw" style="background:transparent;border:1px solid var(--line)"></span>`;
     return `<tr><td>${sw}${b}</td><td><span class="m">${num(ill.mag)}</span></td><td>${Math.round(ill.phase_fraction * 100)}%</td><td class="l">${esc(con)}</td><td>${aa.alt > 0 ? `${deg(aa.alt)} ${dir(aa.az)}` : '<span class="mut">below</span>'}</td><td>${raStr(aa.ra * 15)} ${decStr(aa.dec)}</td><td>${dist}</td><td>${hm(rs.rise)}</td><td>${hm(rs.transit)}</td><td>${hm(rs.set)}</td><td class="l">${up}</td></tr>`;
   }).join('');
-  $('planetTable').innerHTML = head + '<tbody>' + rows + '</tbody>';
+  $('planetTable').innerHTML = head + '<tbody>' + rows + '</tbody>'; stackLabels($('planetTable'));
 }
 function renderSunMoon() {
   const n = st.night, o = st.obs, rows = [['sunset', 'Sunset'], ['civilDusk', 'Civil twilight ends'], ['nauticalDusk', 'Nautical twilight ends'], ['astroDusk', 'Astronomical twilight ends: fully dark'], ['astroDawn', 'Astronomical twilight begins'], ['nauticalDawn', 'Nautical twilight begins'], ['civilDawn', 'Civil twilight begins'], ['sunrise', 'Sunrise']];
@@ -872,9 +983,9 @@ function showView() {
   if (v === 'planets') renderSunMoon();
 }
 window.addEventListener('hashchange', () => { showView(); window.scrollTo(0, 0); });
-const ro = new ResizeObserver(() => { renderTimeViews(); if (st.view === 'passes') drawDetail(); });
+const ro = new ResizeObserver(() => later(redrawPictures));
 ['domeFig', 'skyFig', 'dDomeFig', 'mapFig', 'altFig', 'deepFig'].forEach(id => ro.observe($(id)));
-if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => renderTimeViews());
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => later(redrawPictures));
 
 // ---------- page ----------
 function renderAll() {
