@@ -416,10 +416,13 @@ function prepSky(s) {
   const eps = 23.4392911 * D; s.ecl = []; for (let l = 0; l <= 360; l += 3) { const L = l * D; s.ecl.push([Math.cos(L), Math.sin(L) * Math.cos(eps), Math.sin(L) * Math.sin(eps)]); }
   return s;
 }
+const MAX_AGE_DAYS = 14;   // older orbital elements can put a low satellite minutes and hundreds of km off, so they are not used
 function useTLE(text, group) {
   const r = E.parseTLE(text || '');
-  if (group === 'visual') { st.groups.visual = r.sats; for (const s of r.sats) st.byId.set(s.id, s); }
-  else st.groups[group] = r.sats;
+  const fresh = group === 'custom' ? r.sats : r.sats.filter(s => (Date.now() - s.epoch) / 864e5 <= MAX_AGE_DAYS);
+  st.stale = st.stale || {}; st.stale[group] = r.sats.length - fresh.length;
+  if (group === 'visual') { st.groups.visual = fresh; for (const s of r.sats) st.byId.set(s.id, s); }
+  else st.groups[group] = fresh;
   return r;
 }
 
@@ -735,7 +738,8 @@ function renderPassList(final) {
   const head = `<thead><tr><th class="l">Pass</th><th data-l="Brightness">Mag</th><th class="l">Starts</th><th class="l">Highest</th><th class="l">Ends</th>${P.show === 'all' ? '<th class="l">Pass</th>' : ''}</tr></thead>`;
   const rows = list.slice(0, 400).map(p => { p.key = keyOf(p); const v = p.vis;
     return `<tr class="click${v ? '' : ' nv'}${P.sel && P.sel.key === p.key ? ' sel' : ''}" data-pk="${p.key}"><td title="${esc(satInfo(p.sat).note)}"><b>${esc(satLabel(p.sat))}</b><br><span class="mut small">${day(v ? v.start.t : p.rise.t)} · ${esc(satInfo(p.sat).kind)}</span></td><td>${v && v.mag != null ? '<span class="m">' + num(v.mag) + '</span>' : '—'}</td>${cell(v ? v.start : p.rise)}${cell(v ? v.max : p.culm)}${cell(v ? v.end : p.set)}${P.show === 'all' ? `<td class="l">${v ? 'Visible' : p.culm.sunAlt > -6 ? 'Daylight' : "Earth's shadow"}</td>` : ''}</tr>`; }).join('');
-  const empty = final ? `<tr><td colspan="6" class="l">No passes match. Try "All passes", a lower peak, or a longer period.</td></tr>` : '';
+  const noData = !groupSats(P.group).length && st.stale && st.stale[P.group === 'bright' ? 'visual' : P.group];
+  const empty = final ? `<tr><td colspan="6" class="l">${noData ? 'No up-to-date orbital data for this group right now, so no predictions are shown.' : 'No passes match. Try "All passes", a lower peak, or a longer period.'}</td></tr>` : '';
   $('passTable').innerHTML = head + '<tbody>' + (rows || empty) + '</tbody>'; stackLabels($('passTable'));
   const m = new Map(list.map(p => [p.key, p]));
   $('passTable').querySelectorAll('tbody tr[data-pk]').forEach(tr => tr.addEventListener('click', () => { selectDetail(m.get(tr.dataset.pk)); if (window.matchMedia('(max-width:900px), (pointer:coarse)').matches) $('detail').scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
@@ -1015,7 +1019,7 @@ function freshness() {
   const age = (Date.now() - iss.epoch) / H, el = $('fresh');
   el.className = age > 72 ? 'chip warn' : '';
   el.textContent = age > 72 ? `Orbital data is ${(age / 24).toFixed(1)} days old: ISS times may be off by a minute or more` : `Orbital data ${age < 1 ? 'under an hour' : Math.round(age) + ' h'} old`;
-  if (st.meta) $('dataNote').textContent = `Orbital elements: ${st.meta.source}; updated ${new Date(st.meta.mirrorUpdated).toISOString().slice(0, 16).replace('T', ' ')} UTC; ${st.meta.count} bright satellites and ${st.groups.recent.length} recent launches.` + ((st.meta.crossCheckKm && st.meta.crossCheckKm['25544'] != null) ? ` ISS and Tiangong were cross-checked against a second source (agreement ${st.meta.crossCheckKm['25544']} km and ${st.meta.crossCheckKm['48274'] != null ? st.meta.crossCheckKm['48274'] : '–'} km).` : ' Not cross-checked against a second source this time.');
+  if (st.meta) $('dataNote').textContent = `Orbital elements: ${st.meta.source}; updated ${new Date(st.meta.mirrorUpdated).toISOString().slice(0, 16).replace('T', ' ')} UTC; ${st.meta.count} bright satellites and ${st.groups.recent.length} recent launches.` + ((st.meta.crossCheckKm && st.meta.crossCheckKm['25544'] != null) ? ` ISS and Tiangong were cross-checked against a second source (agreement ${st.meta.crossCheckKm['25544']} km and ${st.meta.crossCheckKm['48274'] != null ? st.meta.crossCheckKm['48274'] : '–'} km).` : ' Not cross-checked against a second source this time.') + (() => { const n = st.stale ? (st.stale.visual || 0) + (st.stale.recent || 0) : 0; return n ? ` ${n} satellite${n > 1 ? 's were' : ' was'} left out because ${n > 1 ? 'their' : 'its'} orbital data was more than ${MAX_AGE_DAYS} days old.` : ''; })();
 }
 // red night-vision mode
 function setRed(on) { document.documentElement.classList.toggle('red', on); $('redBtn').setAttribute('aria-pressed', on); store.set('ov-red', on); }
