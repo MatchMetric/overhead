@@ -48,7 +48,7 @@ nav.views a:hover{border-color:var(--line)}
 .hero{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-areas:"dome title" "dome list";gap:8px clamp(24px,4vw,56px);align-items:start}
 .hero .t{grid-area:title}.hero .domebox{grid-area:dome}.hero .list{grid-area:list}
 .fig{position:relative;width:100%}
-.fig>canvas,.fig>svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.fig>canvas,.fig>svg{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation}
 .sq{aspect-ratio:1/1;max-width:680px;margin:0 auto}
 .scrub{max-width:680px;margin:10px auto 0}
 .trow{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
@@ -73,6 +73,7 @@ ol.hang li{border-bottom:1px solid var(--line)}
 .pass .w .m{color:var(--acc2);font-weight:500;white-space:nowrap}
 .pass .d{color:var(--mut);font-size:14px}
 .pass.done{opacity:.45}
+#detail,#domeFig{scroll-margin-top:84px}
 .pass .about{grid-column:2;display:none;font-size:14px;color:var(--ink);max-width:60ch}.pass[aria-pressed=true] .about{display:block}
 .tag{font-size:13px;border:1px solid var(--line);border-radius:6px;padding:0 6px;color:var(--mut);font-weight:500}
 .ctl{display:flex;gap:10px 18px;flex-wrap:wrap;align-items:center;margin:0 0 14px;color:var(--mut);font-size:15px}
@@ -96,7 +97,8 @@ td b{font-weight:600}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:clamp(24px,4vw,48px)}
 .split{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
 .panel{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:18px}
-.sticky{position:sticky;top:76px;max-height:calc(100vh - 90px);overflow:auto}
+.sticky{position:sticky;top:76px;max-height:calc(100vh - 90px);max-height:calc(100dvh - 90px);overflow:auto}
+@media(pointer:coarse){.sticky{position:static;max-height:none;overflow:visible}}
 .tlm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 18px;margin:12px 0}
 .tlm div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:6px 0;font-size:15px}
 .tlm dt{color:var(--mut)}.tlm dd{margin:0;text-align:right;white-space:nowrap}
@@ -133,7 +135,7 @@ textarea{width:100%;min-height:130px;font-family:ui-monospace,Menlo,monospace;fo
 .scroll{overflow-x:auto}
 .progress{height:3px;background:var(--line);border-radius:2px;overflow:hidden;margin:-6px 0 12px}
 .progress i{display:block;height:100%;background:var(--acc);width:0}
-@media(max-width:900px){.hero,.split{grid-template-columns:minmax(0,1fr)}.hero{grid-template-areas:"title" "dome" "list"}.sticky{position:static}.timebar{margin-left:0}}
+@media(max-width:900px){.hero,.split{grid-template-columns:minmax(0,1fr)}.hero{grid-template-areas:"title" "dome" "list"}.sticky{position:static;max-height:none;overflow:visible}.timebar{margin-left:0}}
 @media(max-width:600px){.timebar [data-step="-600"],.timebar [data-step="600"]{display:none}.timebar{gap:5px}.timebar input{order:9;flex:1 1 100%}.timebar button{min-width:40px;padding:6px 8px}#fresh{width:100%}.tbig{font-size:28px}.pass .h{font-size:24px}.tlm{grid-template-columns:minmax(0,1fr)}
  table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}.dlg .row{grid-template-columns:minmax(0,1fr)}}
 </style>
@@ -295,6 +297,7 @@ const st = { loc: store.get('ov-loc') || DEFAULT, obs: null, data: null, meta: n
 const fc = new Map();
 function F(o) { const k = st.loc.tz + JSON.stringify(o); let f = fc.get(k); if (!f) { f = new Intl.DateTimeFormat('en-AU', Object.assign({ timeZone: st.loc.tz }, o)); fc.set(k, f); } return f; }
 const hm = d => d ? F({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(d) : '—';
+function until(t) { const m = Math.round((t - Date.now()) / 60e3); return m < 1 ? 'under a minute' : m < 60 ? m + ' min' : m < 48 * 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : Math.round(m / 1440) + ' days'; }
 const hms = d => F({ hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).format(d);
 const day = d => F({ weekday: 'short', day: 'numeric', month: 'short' }).format(d);
 const dateLong = d => F({ weekday: 'long', day: 'numeric', month: 'long' }).format(d);
@@ -578,6 +581,7 @@ function renderTimeViews() {
   if (st.view === 'sky') drawBigSky();
   if (st.view === 'planets') { renderPlanetTable(); drawAltChart(); }
   if (st.view === 'deep-space') renderDeep();
+  if (st.view === 'passes' && st.P.sel) drawDetail();   // keeps the 'starts in' countdown current
 }
 document.querySelectorAll('[data-step]').forEach(b => b.addEventListener('click', () => { stopPlay(); setTime(new Date(st.t.getTime() + b.dataset.step * 1000), false); }));
 $('liveBtn').addEventListener('click', () => { stopPlay(); setTime(new Date(), true); });
@@ -734,7 +738,7 @@ function renderPassList(final) {
   const empty = final ? `<tr><td colspan="6" class="l">No passes match. Try "All passes", a lower peak, or a longer period.</td></tr>` : '';
   $('passTable').innerHTML = head + '<tbody>' + (rows || empty) + '</tbody>'; stackLabels($('passTable'));
   const m = new Map(list.map(p => [p.key, p]));
-  $('passTable').querySelectorAll('tbody tr[data-pk]').forEach(tr => tr.addEventListener('click', () => { selectDetail(m.get(tr.dataset.pk)); if (window.matchMedia('(max-width:900px)').matches) $('detail').scrollIntoView({ behavior: 'smooth' }); }));
+  $('passTable').querySelectorAll('tbody tr[data-pk]').forEach(tr => tr.addEventListener('click', () => { selectDetail(m.get(tr.dataset.pk)); if (window.matchMedia('(max-width:900px), (pointer:coarse)').matches) $('detail').scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
   if (final && (!P.sel || !m.has(P.sel.key)) && list.length) { const first = list.find(p => p.vis && (p.vis.end.t > Date.now() || !st.live)) || list[0]; selectDetail(first); }
   if (final && !list.length) clearDetail();
 }
@@ -765,7 +769,7 @@ function drawDetail() {
   const lit = E.isSunlit(s.r, E.sunEci(t)), sa = E.sunAlt(st.obs, t), mag = lit ? E.magnitude(stdMag(p.sat), p.sat, st.obs, t, s) : null;
   const sky = sa > 0 ? 'daylight' : sa > -6 ? 'bright twilight' : sa > -12 ? 'twilight' : 'dark sky';
   const visNow = lit && sa <= -6 && s.el >= 10;
-  $('dT').textContent = hms(t); $('dState').textContent = visNow ? 'visible now' : s.el < 10 ? 'below 10°' : !lit ? "in Earth's shadow" : 'sky too bright';
+  $('dT').textContent = hms(t); $('dState').textContent = (visNow ? 'visible at this moment' : s.el < 10 ? 'below 10° at this moment' : !lit ? "in Earth's shadow at this moment" : 'sky too bright at this moment') + ((p.vis ? p.vis.start.t : p.rise.t) > Date.now() ? ` · starts in ${until(p.vis ? p.vis.start.t : p.rise.t)}` : '');
   const rows = [['Altitude', `${num(s.el, 1)}°`], ['Direction', `${dir(s.az)} (${Math.round(s.az)}°)`], ['Distance', `${Math.round(s.range).toLocaleString('en-AU')} km`], ['Height', `${Math.round(geo.height)} km`],
     ['Speed', `${Math.hypot(pv.velocity.x, pv.velocity.y, pv.velocity.z).toFixed(2)} km/s`], ['Brightness', mag != null ? num(mag) : '—'], ['Lighting', lit ? 'In sunlight' : "In Earth's shadow"], ['Your sky', sky],
     ['Over', `${num(Math.abs(geo.lat), 1)}°${geo.lat < 0 ? 'S' : 'N'}, ${num(Math.abs(geo.lon), 1)}°${geo.lon < 0 ? 'W' : 'E'}`], ['Elements', `${((Date.now() - p.sat.epoch) / H / 24).toFixed(1)} days old`]];
@@ -784,14 +788,20 @@ $('dPlay').addEventListener('click', () => {
 $('onSkyBtn').addEventListener('click', () => { const p = st.P.sel; if (!p) return; location.hash = '#tonight'; setTimeout(() => selectTonight(p, true), 50); });
 
 // world map with ground track, visibility circle and day/night shading
-let nightCv = null;
+let nightCv = null, mapBase = null;
 function drawMap() {
   const fc2 = fitCanvas($('map'), $('mapFig')); if (!fc2) return; const { g, W, H: Hh } = fc2;
-  const X = lon => (lon + 180) / 360 * W, Y = lat => (90 - lat) / 180 * Hh;
-  g.fillStyle = '#0a1a33'; g.fillRect(0, 0, W, Hh);
-  if (st.world) { g.fillStyle = '#22314f'; g.beginPath(); for (const r of st.world.land) { g.moveTo(X(r[0]), Y(r[1])); for (let i = 2; i < r.length; i += 2) g.lineTo(X(r[i]), Y(r[i + 1])); g.closePath(); } g.fill('evenodd'); }
-  g.strokeStyle = 'rgba(151,163,196,.12)'; g.lineWidth = 1; g.beginPath();
-  for (let lon = -150; lon < 180; lon += 30) { g.moveTo(X(lon), 0); g.lineTo(X(lon), Hh); } for (let lat = -60; lat <= 60; lat += 30) { g.moveTo(0, Y(lat)); g.lineTo(W, Y(lat)); } g.stroke();
+  const X = lon => (lon + 180) / 360 * W, Y = lat => (90 - lat) / 180 * Hh, cv = $('map');
+  const bk = cv.width + 'x' + cv.height + (st.world ? 'w' : '');
+  if (!mapBase || mapBase._k !== bk) {
+    mapBase = mapBase || document.createElement('canvas'); mapBase.width = cv.width; mapBase.height = cv.height; mapBase._k = bk;
+    const b = mapBase.getContext('2d'); b.setTransform(cv.width / W, 0, 0, cv.height / Hh, 0, 0);
+    b.fillStyle = '#0a1a33'; b.fillRect(0, 0, W, Hh);
+    if (st.world) { b.fillStyle = '#22314f'; b.beginPath(); for (const r of st.world.land) { b.moveTo(X(r[0]), Y(r[1])); for (let i = 2; i < r.length; i += 2) b.lineTo(X(r[i]), Y(r[i + 1])); b.closePath(); } b.fill('evenodd'); }
+    b.strokeStyle = 'rgba(151,163,196,.12)'; b.lineWidth = 1; b.beginPath();
+    for (let lon = -150; lon < 180; lon += 30) { b.moveTo(X(lon), 0); b.lineTo(X(lon), Hh); } for (let lat = -60; lat <= 60; lat += 30) { b.moveTo(0, Y(lat)); b.lineTo(W, Y(lat)); } b.stroke();
+  }
+  g.drawImage(mapBase, 0, 0, W, Hh);
   const t = st.P.tau || st.t, ss = E.subsolar(t);
   if (!nightCv) { nightCv = document.createElement('canvas'); nightCv.width = 180; nightCv.height = 90; }
   const nk = Math.round(t / 60000); if (nightCv._k !== nk) { nightCv._k = nk;
@@ -804,14 +814,16 @@ function drawMap() {
   const sx = X(ss.lon), sy = Y(ss.lat); g.fillStyle = '#ffe9a8'; g.beginPath(); g.arc(sx, sy, 5, 0, 2 * Math.PI); g.fill();
   const ox = X(st.loc.lon), oy = Y(st.loc.lat); g.strokeStyle = '#9fd3ff'; g.lineWidth = 2; g.beginPath(); g.arc(ox, oy, 5, 0, 2 * Math.PI); g.stroke();
   const p = st.P.sel; if (!p) return;
-  const c = p.culm.t.getTime(), period = 1440 / p.sat.revPerDay * 60e3;
-  let prev = null; g.lineWidth = 2;
-  for (let ms = c - period * 0.55; ms <= c + period * 0.55; ms += 30e3) {
-    const d = new Date(ms), gp = E.geodetic(p.sat, d), st2 = E.state(p.sat, st.obs, d); if (!gp || !st2) { prev = null; continue; }
-    const lit = E.isSunlit(st2.r, E.sunEci(d));
-    if (prev && Math.abs(gp.lon - prev.lon) < 180) { g.strokeStyle = lit ? 'rgba(255,177,169,.95)' : 'rgba(255,93,80,.35)'; g.beginPath(); g.moveTo(X(prev.lon), Y(prev.lat)); g.lineTo(X(gp.lon), Y(gp.lat)); g.stroke(); }
-    prev = gp;
+  if (!p.gt) {   // ground track for one orbit around the pass (depends only on the pass, so worked out once)
+    const c = p.culm.t.getTime(), period = 1440 / p.sat.revPerDay * 60e3; let prev = null; p.gt = [];
+    for (let ms = c - period * 0.55; ms <= c + period * 0.55; ms += 30e3) {
+      const d = new Date(ms), gp = E.geodetic(p.sat, d), st2 = E.state(p.sat, st.obs, d); if (!gp || !st2) { prev = null; continue; }
+      if (prev && Math.abs(gp.lon - prev.lon) < 180) p.gt.push([prev.lon, prev.lat, gp.lon, gp.lat, E.isSunlit(st2.r, E.sunEci(d))]);
+      prev = gp;
+    }
   }
+  g.lineWidth = 2;
+  for (const lit of [false, true]) { g.strokeStyle = lit ? 'rgba(255,177,169,.95)' : 'rgba(255,93,80,.35)'; g.beginPath(); for (const q of p.gt) if (q[4] === lit) { g.moveTo(X(q[0]), Y(q[1])); g.lineTo(X(q[2]), Y(q[3])); } g.stroke(); }
   const gp = E.geodetic(p.sat, t); if (!gp) return;
   const RE = 6378.137, rho = Math.acos(RE / (RE + gp.height) * Math.cos(10 * D)) - 10 * D, f0 = gp.lat * D, l0 = gp.lon * D;
   g.strokeStyle = 'rgba(255,177,169,.9)'; g.fillStyle = 'rgba(255,93,80,.12)'; g.lineWidth = 1.5; g.beginPath(); let pl = null;
@@ -937,7 +949,7 @@ function drawAltChart() {
     const i = Math.round((x - ml) / iw * (ts.length - 1)), lines = SERIES.map(([nm, col], k) => [nm, col, ser[k][i]]).filter(r => r[2] > 0).sort((p, q) => q[2] - p[2]);
     const xl = $('altX'); xl.setAttribute('x1', X(ts[i])); xl.setAttribute('x2', X(ts[i])); xl.setAttribute('visibility', 'visible');
     showTip(fig, X(ts[i]), mt + 8, `<b>${hm(ts[i])}</b>${lines.length ? lines.map(r => `<br><span class="sw" style="background:${r[1]}"></span>${r[0]} ${deg(r[2])}`).join('') : '<br>Nothing above the horizon'}`); };
-  svg.onpointerleave = hideTip;
+  svg.onpointerdown = svg.onpointermove; svg.onpointerleave = svg.onpointercancel = hideTip;
 }
 let tipEl = null;
 function showTip(fig, x, y, html) { if (!tipEl) { tipEl = document.createElement('div'); tipEl.className = 'tip'; } fig.appendChild(tipEl); tipEl.innerHTML = html; const w = tipEl.offsetWidth; tipEl.style.left = Math.min(fig.clientWidth - w - 4, Math.max(4, x + 12)) + 'px'; tipEl.style.top = y + 'px'; tipEl.hidden = false; }
