@@ -14,7 +14,7 @@
    LAYOUT: header with location and a time machine; a row of views; each view a full-width band that stacks to title, picture, controls on phones. */
 :root{color-scheme:dark;--bg:#060a14;--bg2:#0b1222;--bg3:#111a2f;--line:#1d2945;--ink:#e9eefc;--mut:#97a3c4;--acc:#ff5d50;--acc2:#ffb1a9;--ok:#9fd3ff}
 :root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
-.veil{position:fixed;inset:0;pointer-events:none;z-index:100;display:none}html.red .veil{display:block}#veilGray{background:#808080;mix-blend-mode:color}#veilRed{background:#f00;mix-blend-mode:multiply}html.red{background:#000}
+html.red{filter:url(#nv)}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:120px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Jost,"Futura","Century Gothic",system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
@@ -141,7 +141,7 @@ textarea{width:100%;min-height:130px;font-family:ui-monospace,Menlo,monospace;fo
 </style>
 </head>
 <body>
-<div class="veil" id="veilGray" aria-hidden="true"></div><div class="veil" id="veilRed" aria-hidden="true"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="nv" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0.45 0.75 0.2 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"/></filter></svg>
 <header class="top band">
   <div class="brand"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11.5" fill="none" stroke="#97a3c4"/><path d="M3 17 Q13 3 23 11" fill="none" stroke="#ff5d50" stroke-width="2"/><circle cx="23" cy="11" r="2.2" fill="#ff5d50"/></svg>Overhead</div>
   <button class="chip" id="locBtn" aria-haspopup="dialog">Blackheath</button>
